@@ -1938,6 +1938,17 @@ function loadState() {
 // ============================================================
 updateBestDisplay();
 
+// Tap on Best = set the high score manually (transfer between phones)
+document.getElementById('best-display').addEventListener('click', () => {
+  const v = prompt('Zadej rekord:', best);
+  if (v === null) return;
+  const n = parseInt(v.replace(/\D/g, ''), 10);
+  if (!n) return;
+  best = n;
+  localStorage.setItem('cmBest', best);
+  updateBestDisplay();
+});
+
 // Try to restore saved game on page load
 if (loadState()) {
   document.getElementById('menu-overlay').style.display = 'none';
