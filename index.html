@@ -520,6 +520,7 @@
     <button class="menu-btn btn-continue" id="btn-continue">▶ Continue</button>
     <button class="menu-btn btn-restart" id="btn-restart-pause">↺ Restart</button>
     <button class="menu-btn btn-new" id="btn-newgame-pause">⌂ New Game</button>
+    <button class="menu-btn btn-new" id="btn-transfer">📲 Přenést do telefonu</button>
   </div>
 </div>
 
@@ -1947,6 +1948,43 @@ document.getElementById('best-display').addEventListener('click', () => {
   best = n;
   localStorage.setItem('cmBest', best);
   updateBestDisplay();
+});
+
+// Transfer the running game + best score to another phone via a link (#save=...)
+document.getElementById('btn-transfer').addEventListener('click', async () => {
+  saveState();
+  const data = btoa(JSON.stringify({ best, state: localStorage.getItem('cmState') }));
+  const url = location.origin + location.pathname + '#save=' + encodeURIComponent(data);
+  try {
+    if (navigator.share) { await navigator.share({ url }); return; }
+    await navigator.clipboard.writeText(url);
+    alert('Odkaz je zkopírovaný. Otevři ho na druhém telefonu.');
+  } catch (e) {
+    if (e.name !== 'AbortError') prompt('Zkopíruj odkaz:', url);
+  }
+});
+
+function importFromLink() {
+  if (!location.hash.startsWith('#save=')) return;
+  const code = location.hash.slice(6);
+  history.replaceState(null, '', location.pathname + location.search);
+  try {
+    const d = JSON.parse(atob(decodeURIComponent(code)));
+    const s = JSON.parse(d.state);
+    if (!s.grid || !s.blocks || s.grid.length !== GRID) throw 0;
+    if (!confirm('Načíst přenesenou hru? Skóre: ' + s.score + ', Best: ' + d.best +
+                 '. Rozehraná hra v tomto telefonu se přepíše.')) return;
+    localStorage.setItem('cmState', d.state);
+    best = Math.max(best, parseInt(d.best, 10) || 0);
+    localStorage.setItem('cmBest', best);
+    updateBestDisplay();
+  } catch (e) {
+    alert('Odkaz je poškozený nebo neúplný.');
+  }
+}
+importFromLink();
+window.addEventListener('hashchange', () => {
+  if (location.hash.startsWith('#save=')) location.reload();
 });
 
 // Try to restore saved game on page load
